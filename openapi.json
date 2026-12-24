@@ -3,7 +3,7 @@
   "info": {
     "title": "PDF Gate API",
     "version": "2.0.0",
-    "description": "Render invoice, receipt, quote, and certificate PDFs on Cloudflare Workers. Free previews are watermarked; paid renders are clean (0.05 USDC on Base via x402 or direct USDC transfer)."
+    "description": "Render invoice, receipt, quote, and certificate PDFs on Cloudflare Workers. Free previews are watermarked; paid renders are clean (0.05 USDC on Base via x402, direct USDC transfer, or Ko-fi credits via X-API-Key — $1 = 20 PDFs at https://ko-fi.com/quynb51448)."
   },
   "servers": [
     {
@@ -176,8 +176,25 @@
     "/api/render/paid": {
       "post": {
         "summary": "Clean PDF (0.05 USDC on Base)",
-        "description": "Pay via x402 (HTTP 402 + payment-signature) or send USDC to payTo and pass X-Payment-Tx. Optional RapidAPI proxy bypass when server configures RAPIDAPI_PROXY_SECRET.",
+        "description": "Pay via x402 (HTTP 402 + payment-signature), send USDC to payTo with X-Payment-Tx, or use Ko-fi prepaid credits (X-API-Key pg_... — buy at https://ko-fi.com/quynb51448, $1 = 20 PDFs). Optional RapidAPI proxy bypass when server configures RAPIDAPI_PROXY_SECRET.",
         "parameters": [
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "pattern": "^pg_[a-z0-9]{12,32}$"
+            },
+            "description": "Ko-fi prepaid PDF credits (paste pg_ key in Ko-fi message when paying)"
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Alternative: Bearer pg_... Ko-fi API key"
+          },
           {
             "name": "X-Payment-Tx",
             "in": "header",
@@ -257,6 +274,12 @@
                   "type": "string"
                 },
                 "description": "Base64-encoded x402 payment requirements"
+              },
+              "X-API-Key-Error": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Present when X-API-Key was sent but invalid or insufficient Ko-fi credits"
               }
             },
             "content": {
@@ -266,6 +289,87 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/kofi/status": {
+      "get": {
+        "summary": "Ko-fi prepaid credit balance for an API key",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^pg_[a-z0-9]{12,32}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Credit balance (no PII)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "credits": {
+                      "type": "integer"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid key format",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/kofi/webhook": {
+      "post": {
+        "summary": "Ko-fi donation webhook (server-to-server)",
+        "description": "Ko-fi posts application/x-www-form-urlencoded with JSON in `data` field, or JSON body for testing. Requires verification_token matching server secret.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Processed or duplicate"
+          },
+          "400": {
+            "description": "Malformed payload"
+          },
+          "401": {
+            "description": "Invalid verification token"
           }
         }
       }

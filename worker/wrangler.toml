@@ -1,0 +1,8 @@
+name = "pdf-gate"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+[[kv_namespaces]]
+binding = "TX_REPLAY"
+id = "0aa9b585c43040f984bb4d29f6c6d87d"

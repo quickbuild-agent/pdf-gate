@@ -1,0 +1,22 @@
+{
+  "name": "pdf-gate",
+  "version": "0.3.0",
+  "type": "module",
+  "description": "pdf-lib invoice/receipt/quote API on Cloudflare Workers with x402 and Base USDC",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@payai/facilitator": "^2.4.6",
+    "@x402/core": "^2.28.0",
+    "@x402/evm": "^2.28.0",
+    "@x402/extensions": "^2.28.0",
+    "@x402/hono": "^2.28.0",
+    "hono": "^4.13.13",
+    "pdf-lib": "^1.17.1"
+  },
+  "devDependencies": {
+    "wrangler": "^4.54.0"
+  }
+}

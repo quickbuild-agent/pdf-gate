@@ -1,5 +1,8 @@
-.DS_Store
-*.pdf
+node_modules/
+.wrangler/
+dist/
+*.log
 .env
 .env.*
-node_modules/
+.DS_Store
+*.pdf
