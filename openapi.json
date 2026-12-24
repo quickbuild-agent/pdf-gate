@@ -1,0 +1,781 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "PDF Gate API",
+    "version": "2.0.0",
+    "description": "Render invoice, receipt, quote, and certificate PDFs on Cloudflare Workers. Free previews are watermarked; paid renders are clean (0.05 USDC on Base via x402 or direct USDC transfer)."
+  },
+  "servers": [
+    {
+      "url": "https://pdf-gate.quynguyenbac.workers.dev"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Service health and capability discovery",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "summary": "OpenAPI 3.1 specification",
+        "responses": {
+          "200": {
+            "description": "OpenAPI JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/llms.txt": {
+      "get": {
+        "summary": "Concise guide for AI agents and x402 clients",
+        "responses": {
+          "200": {
+            "description": "Plain text guide",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stats": {
+      "get": {
+        "summary": "Anonymous usage telemetry (event counts)",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 35,
+              "default": 7
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Aggregated counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/render/free": {
+      "post": {
+        "summary": "Watermarked PDF preview (no payment)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/InvoiceRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ReceiptRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/QuoteRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CertificateRequest"
+                  }
+                ]
+              },
+              "examples": {
+                "invoice": {
+                  "value": {
+                    "template": "invoice",
+                    "title": "INV-1",
+                    "issuer": {
+                      "name": "Acme"
+                    },
+                    "client": {
+                      "name": "Client"
+                    },
+                    "items": [
+                      {
+                        "description": "Service",
+                        "qty": 1,
+                        "unitPrice": 10
+                      }
+                    ]
+                  }
+                },
+                "certificate": {
+                  "value": {
+                    "template": "certificate",
+                    "recipient": "Jane Doe",
+                    "title": "Certificate of Completion",
+                    "issuer": "PDF Gate Academy",
+                    "date": "2026-12-24",
+                    "certificateId": "CERT-001"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Watermarked PDF",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/render/paid": {
+      "post": {
+        "summary": "Clean PDF (0.05 USDC on Base)",
+        "description": "Pay via x402 (HTTP 402 + payment-signature) or send USDC to payTo and pass X-Payment-Tx. Optional RapidAPI proxy bypass when server configures RAPIDAPI_PROXY_SECRET.",
+        "parameters": [
+          {
+            "name": "X-Payment-Tx",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "pattern": "^0x[a-fA-F0-9]{64}$"
+            },
+            "description": "Base transaction hash after direct USDC transfer"
+          },
+          {
+            "name": "X-RapidAPI-Proxy-Secret",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only honored when server has RAPIDAPI_PROXY_SECRET configured"
+          },
+          {
+            "name": "payment-signature",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "x402 payment signature"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/InvoiceRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ReceiptRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/QuoteRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CertificateRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Clean PDF",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Payment required (x402)",
+            "headers": {
+              "payment-required": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Base64-encoded x402 payment requirements"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "InvoiceRequest": {
+        "allOf": [
+          {
+            "type": "object",
+            "required": [
+              "template",
+              "issuer"
+            ],
+            "properties": {
+              "date": {
+                "type": "string",
+                "description": "ISO date string (YYYY-MM-DD)"
+              },
+              "notes": {
+                "type": "string"
+              },
+              "subtotal": {
+                "type": "number",
+                "description": "optional; auto-computed from items if omitted"
+              },
+              "tax": {
+                "type": "number"
+              },
+              "total": {
+                "type": "number",
+                "description": "optional; auto-computed as subtotal + tax if omitted"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "template",
+              "title",
+              "issuer",
+              "items"
+            ],
+            "properties": {
+              "template": {
+                "type": "string",
+                "enum": [
+                  "invoice"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "issuer": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "address": {
+                        "type": "string"
+                      },
+                      "email": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
+              },
+              "client": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "address": {
+                        "type": "string"
+                      },
+                      "email": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
+              },
+              "recipient": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "address": {
+                        "type": "string"
+                      },
+                      "email": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
+              },
+              "items": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "description",
+                    "qty",
+                    "unitPrice"
+                  ],
+                  "properties": {
+                    "description": {
+                      "type": "string"
+                    },
+                    "qty": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "unitPrice": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "price": {
+                      "type": "number",
+                      "minimum": 0,
+                      "description": "alias for unitPrice"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "ReceiptRequest": {
+        "allOf": [
+          {
+            "type": "object",
+            "required": [
+              "template",
+              "issuer"
+            ],
+            "properties": {
+              "date": {
+                "type": "string",
+                "description": "ISO date string (YYYY-MM-DD)"
+              },
+              "notes": {
+                "type": "string"
+              },
+              "subtotal": {
+                "type": "number",
+                "description": "optional; auto-computed from items if omitted"
+              },
+              "tax": {
+                "type": "number"
+              },
+              "total": {
+                "type": "number",
+                "description": "optional; auto-computed as subtotal + tax if omitted"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "template",
+              "title",
+              "issuer",
+              "recipient",
+              "items"
+            ],
+            "properties": {
+              "template": {
+                "type": "string",
+                "enum": [
+                  "receipt"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "issuer": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "address": {
+                        "type": "string"
+                      },
+                      "email": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
+              },
+              "recipient": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "address": {
+                        "type": "string"
+                      },
+                      "email": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
+              },
+              "items": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "description",
+                    "qty",
+                    "unitPrice"
+                  ],
+                  "properties": {
+                    "description": {
+                      "type": "string"
+                    },
+                    "qty": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "unitPrice": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "price": {
+                      "type": "number",
+                      "minimum": 0,
+                      "description": "alias for unitPrice"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "QuoteRequest": {
+        "allOf": [
+          {
+            "type": "object",
+            "required": [
+              "template",
+              "issuer"
+            ],
+            "properties": {
+              "date": {
+                "type": "string",
+                "description": "ISO date string (YYYY-MM-DD)"
+              },
+              "notes": {
+                "type": "string"
+              },
+              "subtotal": {
+                "type": "number",
+                "description": "optional; auto-computed from items if omitted"
+              },
+              "tax": {
+                "type": "number"
+              },
+              "total": {
+                "type": "number",
+                "description": "optional; auto-computed as subtotal + tax if omitted"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "template",
+              "title",
+              "issuer",
+              "items"
+            ],
+            "properties": {
+              "template": {
+                "type": "string",
+                "enum": [
+                  "quote"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "issuer": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "address": {
+                        "type": "string"
+                      },
+                      "email": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
+              },
+              "client": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "address": {
+                        "type": "string"
+                      },
+                      "email": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
+              },
+              "recipient": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "address": {
+                        "type": "string"
+                      },
+                      "email": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
+              },
+              "items": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "description",
+                    "qty",
+                    "unitPrice"
+                  ],
+                  "properties": {
+                    "description": {
+                      "type": "string"
+                    },
+                    "qty": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "unitPrice": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "price": {
+                      "type": "number",
+                      "minimum": 0,
+                      "description": "alias for unitPrice"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "CertificateRequest": {
+        "type": "object",
+        "required": [
+          "template",
+          "recipient",
+          "title",
+          "issuer",
+          "date",
+          "certificateId"
+        ],
+        "properties": {
+          "template": {
+            "type": "string",
+            "enum": [
+              "certificate"
+            ]
+          },
+          "recipient": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "description": "Certificate headline"
+          },
+          "issuer": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "address": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  }
+                }
+              }
+            ]
+          },
+          "date": {
+            "type": "string"
+          },
+          "certificateId": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
