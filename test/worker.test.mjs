@@ -115,6 +115,27 @@ test('GET / returns HTML with QR, payTo, templates', async () => {
   assert.match(html, /openapi\.json/);
 });
 
+test('GET / Interactive Live Playground includes editor, preview, snippets, Ko-fi', async () => {
+  const html = await (await req('http://localhost/')).text();
+  assert.match(html, /Interactive Live Playground/i);
+  for (const t of ['invoice', 'receipt', 'quote', 'certificate']) {
+    assert.match(html, new RegExp(`data-template="${t}"`));
+  }
+  assert.match(html, /id="payload"/);
+  assert.match(html, /Preview Live PDF \(Free Sample\)/);
+  assert.match(html, /id="preview"/);
+  assert.match(html, /id="downloadPdf"/);
+  assert.match(html, /data-snippet="curl"/);
+  assert.match(html, /Node\.js \(fetch\)/);
+  assert.match(html, /Python \(requests\)/);
+  assert.match(html, /id="copySnippet"/);
+  assert.match(html, /id="playgroundApiKey"/);
+  assert.match(html, /Render Clean PDF \(1 Credit\)/);
+  assert.match(html, /https:\/\/ko-fi\.com\/quynb51448/);
+  assert.match(html, /revokeObjectURL/);
+  assert.match(html, /X-Credits-Remaining/);
+});
+
 test('GET /health lists 4 templates and endpoints', async () => {
   const res = await req('http://localhost/health');
   const j = await res.json();

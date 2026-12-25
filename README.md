@@ -2,6 +2,8 @@
 
 Live API: **https://pdf-gate.quynguyenbac.workers.dev**
 
+**Interactive Live Playground (v0.3.1):** open [https://pdf-gate.quynguyenbac.workers.dev](https://pdf-gate.quynguyenbac.workers.dev) to pick a template, edit JSON, preview watermarked PDFs inline, test Ko-fi `X-API-Key` credits, and copy `curl` / Node / Python snippets.
+
 PDF Gate renders professional PDF documents on Cloudflare Workers using [pdf-lib](https://pdf-lib.js.org/). No external font files — standard Latin fonts only.
 
 ## Templates
@@ -28,7 +30,7 @@ Two paths — pick what fits your user or agent.
 
 ### Card / PayPal (No Crypto) via Ko-fi
 
-1. Open the live site and click **Generate API key** (or use `GET /` — the landing page issues a `pg_...` key in one click).
+1. Open the **Interactive Live Playground** at the live site and click **Generate API key** (or use `GET /` — issues a `pg_...` key in one click).
 2. Pay on Ko-fi: **[ko-fi.com/quynb51448](https://ko-fi.com/quynb51448)** — paste your `pg_...` key in the **Message** box.
    - **$1 = 20 PDF credits**
    - **$5 = 100 PDF credits**
