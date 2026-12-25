@@ -1,6 +1,6 @@
 {
   "name": "pdf-gate",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "type": "module",
   "description": "pdf-lib invoice/receipt/quote API on Cloudflare Workers with x402 and Base USDC",
   "license": "MIT",

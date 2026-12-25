@@ -1,5 +1,6 @@
 import { test, mock, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import vm from 'node:vm';
 import { app } from '../worker/src/index.js';
 import {
   TRANSFER_TOPIC,
@@ -113,6 +114,15 @@ test('GET / returns HTML with QR, payTo, templates', async () => {
   assert.match(html, /quote/);
   assert.match(html, /certificate/);
   assert.match(html, /openapi\.json/);
+});
+
+test('GET / inline script blocks are valid JavaScript (vm.Script)', async () => {
+  const html = await (await req('http://localhost/')).text();
+  const blocks = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gi)].map((m) => m[1]);
+  assert.ok(blocks.length >= 1, 'expected at least one inline script block');
+  for (const code of blocks) {
+    assert.doesNotThrow(() => new vm.Script(code), SyntaxError);
+  }
 });
 
 test('GET / Interactive Live Playground includes editor, preview, snippets, Ko-fi', async () => {

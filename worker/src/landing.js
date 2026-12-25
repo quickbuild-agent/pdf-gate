@@ -355,7 +355,7 @@ export function renderLandingHtml() {
           '});',
         ].join('\\n');
       }
-      const pyJson = compactJson().replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      const pyJson = compactJson().replace(/\\\\/g, '\\\\\\\\').replace(/'/g, "\\'");
       return [
         'import json',
         'import requests',
